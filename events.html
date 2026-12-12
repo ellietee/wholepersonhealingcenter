@@ -581,6 +581,7 @@ h1 {
   .mobile-calendar-legend::before{content:'';width:12px;height:12px;border-radius:4px;background:#c7e4d5;border:1px solid #3c6e5a;flex-shrink:0}
 }
 
+.registration-form textarea{display:block;width:100%;padding:10px;border:1px solid #9db9ab;border-radius:8px;font:inherit;margin-top:4px;resize:vertical}
 </style>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="icon" type="image/x-icon" href="/favicon.ico">
@@ -733,6 +734,16 @@ const events = {
     "registrationEmail": "WPHCcontact@gmail.com",
     "registrationSeries": "kirtan"
 }],
+  '2026-12-15': [{
+    "time": "6:00 PM · 60–90 minutes",
+    "title": "Masterclass in Brainwave Training",
+    "description": "Come one, come all!\n\nJoin Russell Preister of Waves Energy Spa for the first in a series of weekly Master Classes exploring brainwave training, sound and light frequencies, and their relationship to consciousness and personal transformation.\n\nDuring this introductory 60–90 minute class, we’ll explore:\n• The five brainwave states: Beta, Alpha, Theta, Delta, and Gamma.\n• How brainwave states relate to mood, focus, creativity, relaxation, and spiritual awareness.\n• The use of sound and light frequencies in brainwave training and nervous system regulation.\n• Ways to deepen your personal practice, calm the mind, and explore higher states of consciousness.\n\nThis introductory evening will focus on Beta brainwaves and lay the foundation for our upcoming weekly Master Classes.\n\nWho is this class for?\nYoga and meditation teachers and students, massage therapists, bodyworkers, energy healers, sound healers, metaphysical practitioners, and anyone interested in consciousness, personal transformation, and nervous system regulation.\n\nOpen to beginners, intermediate, and advanced practitioners.\n\nSuggested donation: $20. Space is limited, so advance registration is recommended. We look forward to seeing you!",
+    "location": "Whole Person Healing Center, LLC · 603 B Briarwood Drive, Myrtle Beach, SC 29572",
+    "admission": "$20 SUGGESTED DONATION",
+    "registrationEmail": "wavesenergyspa@gmail.com",
+    "registrationType": "donation",
+    "contactPhone": "928-266-2200"
+}],
   '2026-12-16': [{
     "time": "7:00 PM – 8:30 PM",
     "title": "Mantra Meditation and Kirtan with Lee Mirabai Harrington",
@@ -824,6 +835,7 @@ function openModal(dateStr) {
 
     if(ev.registrationEmail && new Date(dateStr+'T23:59:59') >= new Date()){
       const box=document.createElement('div');box.className='event-registration';
+      const donation=ev.registrationType==='donation';
       box.innerHTML=`<h5>Advance Registration</h5><p>$10 per person in advance · $15 at the door</p>
       <form class="registration-form">
       <label>Full name *<input name="name" autocomplete="name" required></label>
@@ -833,17 +845,29 @@ function openModal(dateStr) {
       <div class="zelle-box"><strong>Advance payment via Zelle</strong><p class="total">$10 total</p><p>Whole Person Healing Center, LLC<br>wholepersonhealingcenter@hushmail.com</p><button type="button" class="btn copy-zelle">Copy Zelle email</button><p>Please include your name and event date in the payment memo. Verify the recipient before sending payment.</p></div>
       <fieldset><legend>Payment status *</legend><label><input type="radio" name="Payment status" value="Already sent" required> I have already sent my Zelle payment.</label><label><input type="radio" name="Payment status" value="Will send shortly" required> I will send my Zelle payment shortly.</label></fieldset>
       <button type="submit" class="payment-link">Submit Registration</button><p>Registration is subject to availability and payment confirmation.</p><p role="status" class="registration-status"></p></form>`;
+      if(donation){
+        box.querySelector('h5 + p').textContent='Suggested donation: $20 per person';
+        box.querySelector('.zelle-box').remove();
+        box.querySelector('fieldset').remove();
+        const comments=document.createElement('label');comments.textContent='Questions or comments (optional)';
+        const textarea=document.createElement('textarea');textarea.name='Comments';textarea.rows=3;comments.appendChild(textarea);
+        box.querySelector('[type=submit]').before(comments);
+        box.querySelector('[type=submit] + p').textContent='Registration is subject to availability.';
+      }
       const form=box.querySelector('form');
       const fields={'_subject':'Registration: '+ev.title+' — '+formatDate(dateStr),'Event':ev.title,'Event date':formatDate(dateStr),'Event time':ev.time,'_template':'table','_honey':''};
       for(const [name,value] of Object.entries(fields)){const input=document.createElement('input');input.type='hidden';input.name=name;input.value=value;form.appendChild(input);}
+      if(!donation){
       form.elements.Attendees.addEventListener('change',()=>box.querySelector('.total').textContent='$'+10*Number(form.elements.Attendees.value)+' total');
       box.querySelector('.copy-zelle').addEventListener('click',async e=>{try{await navigator.clipboard.writeText('wholepersonhealingcenter@hushmail.com');e.target.textContent='Copied!';}catch{e.target.textContent='Please copy the email above';}});
+      }
       form.addEventListener('submit',async e=>{
         e.preventDefault();const button=form.querySelector('[type=submit]');const status=form.querySelector('.registration-status');button.disabled=true;status.textContent='Submitting…';
-        try{const response=await fetch('https://formsubmit.co/ajax/'+ev.registrationEmail,{method:'POST',headers:{Accept:'application/json'},body:new FormData(form)});const result=await response.json();if(!response.ok||String(result.success)!=='true'||/activat|confirm your email/i.test(result.message||''))throw new Error('Submission not confirmed');form.replaceChildren();const message=document.createElement('p');message.setAttribute('role','status');message.textContent="Thank you for registering! Your registration request has been received. Please complete your $10 per person advance payment via Zelle if you haven't already. Your reservation is subject to availability and payment confirmation. We look forward to seeing you!";form.appendChild(message);backButton.focus();}
-        catch{status.textContent='We could not confirm your submission. Please contact WPHCcontact@gmail.com to check your registration before trying again.';button.disabled=false;}
+        try{const response=await fetch('https://formsubmit.co/ajax/'+ev.registrationEmail,{method:'POST',headers:{Accept:'application/json'},body:new FormData(form)});const result=await response.json();if(!response.ok||String(result.success)!=='true'||/activat|confirm your email/i.test(result.message||''))throw new Error('Submission not confirmed');form.replaceChildren();const message=document.createElement('p');message.setAttribute('role','status');message.textContent=donation?"Thank you for registering! Your registration request has been received. Russell will confirm availability. We look forward to seeing you!":"Thank you for registering! Your registration request has been received. Please complete your $10 per person advance payment via Zelle if you haven't already. Your reservation is subject to availability and payment confirmation. We look forward to seeing you!";form.appendChild(message);backButton.focus();}
+        catch{status.textContent='We could not confirm your submission. Please contact '+ev.registrationEmail+' to check your registration before trying again.';button.disabled=false;}
       });section.appendChild(box);
     }
+    if(ev.contactPhone){const p=document.createElement('p');p.className='event-extra';p.append('Questions? Call Russell at ');const a=document.createElement('a');a.href='tel:'+ev.contactPhone.replace(/[^0-9]/g,'');a.textContent=ev.contactPhone;p.appendChild(a);section.appendChild(p);}
     if(ev.paymentLink){const pay=document.createElement('a');pay.className='payment-link';pay.href=ev.paymentLink;pay.target='_blank';pay.rel='noopener noreferrer';pay.textContent='Register & Pay with Square';section.appendChild(pay);}
     if(ev.inquiryLink){const inquire=document.createElement('a');inquire.className='payment-link';inquire.href=ev.inquiryLink;inquire.textContent='Contact Us to Reserve';section.appendChild(inquire);}
     modalEvents.appendChild(section);
